@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaartenmaker</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a1036">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="../icoon.png"><link rel="apple-touch-icon" href="../icoon.png">
+<link rel="stylesheet" href="../motor/letter.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100svh; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 28px 24px; background: #1a1036; color: #fff6e6; font: 600 17px/1.45 "Bricolage", system-ui, sans-serif; text-align: center; }
+img { width: min(46vw, 200px); border-radius: 44px 50px 42px 52px; } h1 { margin: 6px 0 12px; font-size: 32px; line-height: 1.1; font-weight: 700; }
+.knop { font: inherit; font-size: 18px; display: block; width: min(100%, 320px); padding: 16px 24px; border: 0; border-radius: 26px 30px 25px 31px; background: #34245e; color: #fff6e6; text-decoration: none; cursor: pointer; } .hoofd { background: #d8143a; color: #fff; } .knop:active { transform: scale(.97); } .knop:focus-visible { outline: 3px solid #ffc84a; outline-offset: 2px; }
+p { margin: 8px 0 0; max-width: 32ch; color: #c3b4e6; font-size: 15px; } [hidden] { display: none; }
+</style>
+</head>
+<body>
+<img src="../icoon.png" alt="">
+<h1>Kaartenmaker</h1>
+<button class="knop hoofd" id="zet" hidden>Zet op je telefoon</button>
+<a class="knop" id="open" href="https://claude.ai/artifact/VDAHuYMKRESpqzgXVVM3jf">Open de kaartenmaker</a>
+<p id="uitleg" role="status">Als app: tik rechtsboven in Chrome op de drie puntjes en kies ‘Toevoegen aan startscherm’.</p>
+<script>
+'use strict';
+// deze pagina is alleen de deur: een icoon op het startscherm dat de privékaartenmaker op claude.ai opent. De maker zelf staat hier niet
+const $ = i => document.getElementById(i), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let vraag = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); vraag = e; $('zet').hidden = false; $('uitleg').textContent = ''; });
+$('zet').onclick = async () => { if (!vraag) return; vraag.prompt(); const { outcome } = await vraag.userChoice; vraag = null; $('zet').hidden = true; if (outcome !== 'accepted') $('uitleg').textContent = 'Toch installeren? Ververs deze pagina en tik nog een keer.'; };
+addEventListener('appinstalled', () => { $('zet').hidden = true; $('uitleg').textContent = 'Klaar. De Kaartenmaker staat nu bij je apps.'; });
+// vanaf het icoon meteen door. Wie teruggaat, blijft hier en kan de knop gebruiken
+if (app) { $('uitleg').textContent = ''; $('open').classList.add('hoofd'); let al = 0; try { al = sessionStorage.getItem('door'); sessionStorage.setItem('door', 1); } catch (e) {} if (!al) location.assign($('open').href); }
+</script>
+</body>
+</html>

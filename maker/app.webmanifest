@@ -1,0 +1,2 @@
+{ "name": "Kaartenmaker", "short_name": "Kaartenmaker", "lang": "nl", "id": "/maker/", "start_url": "/maker/", "scope": "/maker/", "display": "standalone", "background_color": "#1a1036", "theme_color": "#1a1036",
+  "icons": [ { "src": "icoon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "../icoon.png", "sizes": "512x512", "type": "image/png" }, { "src": "icoon-rond.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
