@@ -13,15 +13,20 @@ const KLANK = {
   gabber: { bpm: 190, root: 53, swing: 0, soort: 'gabber', kick: 'x...x...x...x...', tik: '....x.......x.oo', hat: '..X...X...X...X.', bas: '..xx..xx..xx..xx' },
   zweef: { bpm: 62, root: 53, swing: 0, soort: 'zweef', kick: '................', tik: '................', hat: '................', bas: 'x...............' },
   vorm: { bpm: 118, root: 54, swing: .1, soort: 'minimal', kick: 'x...x...x...x...', tik: '....x.....x.x...', hat: '..x...x..xx...x.', bas: 'x..x......x..x..' } };
+// ruis en galm kosten een telefoon te veel tijd om bij de eerste tik te maken. Daarom vooraf (de meeste telefoons spelen op 48000), en ze blijven bewaard voor de volgende keer
+const GALM = { w: {}, lang: S => S.soort === 'zweef' ? 4.5 : 2.6, maak: (k, f) => GALM.w[k] || (GALM.w[k] = f()),
+  ruis: r => GALM.maak('r' + r, () => Float32Array.from({ length: r * 2 | 0 }, () => Math.random() * 2 - 1)),
+  kamer: (sec, demp, r) => GALM.maak([sec, demp, r], () => [0, 1].map(() => { const n = r * sec | 0, d = new Float32Array(n); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += ((Math.random() * 2 - 1) - y) * lerp(.7, demp, k); d[i] = y * (1 - k) ** 2.6; } return d; })),
+  vooraf: stijl => [() => GALM.ruis(48000), () => GALM.kamer(GALM.lang(KLANK[stijl] || KLANK.nacht), .1, 48000), () => GALM.kamer(1.4, .2, 48000)] };
 function Klank(ac, naam, stijl, keer = '') {
   const S = KLANK[stijl] || KLANK.nacht;
   const G = (v, naar) => { const g = ac.createGain(); g.gain.value = v; if (naar) g.connect(naar); return g; };
   const F = (type, f, q, naar) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(naar); return b; };
   const eind = G(S.soort === 'zweef' ? .72 : S.soort === 'gabber' ? .72 : .9, ac.destination), rem = ac.createDynamicsCompressor(); rem.threshold.value = -9; rem.knee.value = 6; rem.ratio.value = 8; rem.attack.value = .003; rem.release.value = .2; rem.connect(eind);
   const som = G(1, rem), muziek = G(.8, som), los = S.soort === 'zweef' ? G(.5, F('lowpass', 2200, .4, som)) : G(1, som);
-  const N = ac.sampleRate * 2 | 0, ruis = ac.createBuffer(1, N, ac.sampleRate); { const d = ruis.getChannelData(0); for (let i = 0; i < N; i++) d[i] = Math.random() * 2 - 1; }
-  const galm = (sec, demp, naar, mix) => { const n = ac.sampleRate * sec | 0, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += ((Math.random() * 2 - 1) - y) * lerp(.7, demp, k); d[i] = y * (1 - k) ** 2.6; } } const c = ac.createConvolver(); c.buffer = b; c.connect(G(mix, naar)); return c; };
-  const rM = galm(S.soort === 'zweef' ? 4.5 : 2.6, .1, muziek, S.soort === 'zweef' ? .7 : S.soort === 'trein' ? .16 : S.soort === 'gabber' ? .13 : .34), rL = galm(1.4, .2, los, .22), bM = G(1, muziek), bL = G(1, los); bM.connect(rM); bL.connect(rL);
+  const N = ac.sampleRate * 2 | 0, ruis = ac.createBuffer(1, N, ac.sampleRate); ruis.copyToChannel(GALM.ruis(ac.sampleRate), 0);
+  const galm = (sec, demp, naar, mix) => { const L = GALM.kamer(sec, demp, ac.sampleRate), b = ac.createBuffer(2, L[0].length, ac.sampleRate); L.forEach((d, i) => b.copyToChannel(d, i)); const c = ac.createConvolver(); c.buffer = b; c.connect(G(mix, naar)); return c; };
+  const rM = galm(GALM.lang(S), .1, muziek, S.soort === 'zweef' ? .7 : S.soort === 'trein' ? .16 : S.soort === 'gabber' ? .13 : .34), rL = galm(1.4, .2, los, .22), bM = G(1, muziek), bL = G(1, los); bM.connect(rM); bL.connect(rL);
   const bP = G(1, bM), echo = ac.createDelay(1.5), terug = G(.42), eF = F('lowpass', 2400, .4, bM), bE = G(.42, echo); echo.delayTime.value = 60 / S.bpm * .75; echo.connect(terug); terug.connect(echo); echo.connect(eF);      // bP = wat meedeint met de kick, bE = echo
   let uS = bL, uB = bL;      // waar de klanken heen gaan: de muziek of de grappen
   const bron = n => n, pijp = ac.createPeriodicWave(new Float32Array(9), new Float32Array([0, 1, .7, .3, .42, 0, .16, 0, .12]));

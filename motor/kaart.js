@@ -9,7 +9,7 @@ const hier = (document.currentScript.src.match(/^(.*\/)motor\//) || [, ''])[1];
 const script = u => new Promise(ok => { const s = document.createElement('script'); s.src = u; s.onload = () => ok(1); s.onerror = () => { s.remove(); ok(0); }; document.head.append(s); });
 async function haal(ids) { await Promise.all([...new Set(ids)].filter(id => !SP[id]).map(async id => { for (let p = 0; p < 3 && !PLAAT[id]; p++) await script(hier + 'vormen/' + id + '.js' + (p ? '?' + p : '')); const a = PLAAT[id]; if (!a) return; SP[id] = await Promise.all(a.map(b => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); ok(c); }; i.onerror = () => ok(LEEG); i.src = 'data:image/webp;base64,' + b; }))); delete PLAAT[id]; })); }
 const sprite = (id, k) => { const a = SP[id]; return a && a[k === undefined ? a.length >> 1 : clamp(k, 0, a.length - 1)] || LEEG; };
-const TINT = {}, tint = (id, k, kl, m) => { const s = id + k + kl; if (TINT[s]) return TINT[s]; const b = sprite(id, k), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const q = c.getContext('2d'); q.drawImage(b, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = m; q.fillStyle = kl; q.fillRect(0, 0, c.width, c.height); return TINT[s] = c; };
+const TINT = {}, tint = (id, k, kl, m) => { const s = id + k + kl + m; if (TINT[s]) return TINT[s]; const b = sprite(id, k), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const q = c.getContext('2d'); q.drawImage(b, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = m; q.fillStyle = kl; q.fillRect(0, 0, c.width, c.height); return TINT[s] = c; };
 // mist = hoe onscherp het volgende ding getekend wordt, wazig = hoe ver de lens van de achtergrond af staat (gaat naar 1 als de wens geschreven wordt)
 // op = de opbouw, van 0 (net open) naar 1 (het einde)
 let mist = 0, wazig = 0, op = 0, geraakt = 0;
@@ -124,7 +124,7 @@ async function speel(kaart, o = {}) {
   naam = P.vorm ? zetLetters(D.naam, H * .13, H * .15, W * .125) : zetLetters(D.naam, H * .285, H * .215, W * .165); cijfers = K.cijfers ? P.vorm ? zetLetters(K.cijfers, H * .34, H * .15, W * .15) : zetLetters(K.cijfers, H * .51, H * .15, W * .15) : []; cijfers.forEach((l, i) => { l.i = i + 11; l.zicht = 0; l.blind = 1; }); { const n = naam.length, k = D.toeval() * n | 0; naam.forEach((l, i) => { l.blind = (i - k + n) % Math.max(3, Math.ceil(n / 2)) !== 0; }); } $('einde').hidden = true; $('terug').hidden = true;
   const bewaard = D.slot && !D.proef ? await opSlot(D.id) : null; if (r !== ronde) return;
   wensKlaar(D.tekst, D.van); await Promise.all([haal([...naam, ...cijfers].map(l => l.id).concat('L_streep', BASIS, K.vormen, P.vorm ? [] : ['doos_' + D.stijl, 'deksel_' + D.stijl]).flat()), document.fonts && document.fonts.load(`600 40px "Bricolage"`).catch(() => {})]); if (r !== ronde) return;
-  D.rij = []; D.rij[D.taps - 1] = K.laatste; fase = bewaard ? 'slot' : 'dicht'; if (bewaard) naEinde(bewaard); else if (o.wens) toonWens(); if (!loopt) { loopt = 1; vorige = performance.now(); requestAnimationFrame(lus); }
+  opwarmen(); D.rij = []; D.rij[D.taps - 1] = K.laatste; fase = bewaard ? 'slot' : 'dicht'; if (bewaard) naEinde(bewaard); else if (o.wens) toonWens(); if (!loopt) { loopt = 1; vorige = performance.now(); requestAnimationFrame(lus); }
 }
 // elke keer spelen is anders: kleuren schuiven iets op, de vormen in de verte staan anders, en elke tik laat een vorm achter
 const hsl = (h, d) => { const [r, q, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), c = Math.cos(d), s = Math.sin(d), k = (1 - c) / 3, w = Math.sqrt(1 / 3) * s, f = v => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0'); return '#' + f(r * (c + k) + q * (k - w) + b * (k + w)) + f(r * (k + w) + q * (c + k) + b * (k - w)) + f(r * (k - w) + q * (k + w) + b * (c + k)); };
@@ -165,10 +165,18 @@ function klaar() { if (FIN.klaar) return; fase = 'einde'; FIN.klaar = 1; const D
 function toonWens() { FIN = { drop: tijd - 60, klaar: 1, om: .2 }; if (P.vorm) { for (let i = 0; i < 7; i++) vormTik(W * C.r(), H * C.r()); vormSlot(); } naam.forEach(l => { l.zicht = 1; }); op = geraakt = 1; tikken = D.taps; fase = 'einde'; LICHT.aan = 1; D.voorproef = 1; }
 function naEinde(b) { FIN = { drop: tijd - 60, klaar: 1, om: .2 }; if (P.vorm) { for (let i = 0; i < D.taps; i++) vormTik(W * C.r(), H * C.r()); vormSlot(); } tikken = D.taps; op = geraakt = 1; naam.forEach(l => { l.zicht = 1; }); fase = 'einde'; LICHT.aan = 1; wensEind(); eindscherm(b, true); }
 // ---- tekenen
+// schaduwen, onscherpe versies en kleurlagen worden vooraf gemaakt, een paar per beeld vanaf het openingsscherm. Ontstaan ze pas bij een tik, dan hapert een telefoon precies op dat moment
+let WARM = [];
+function opwarmen() {
+  const L = [...new Set([...naam, ...cijfers].map(l => l.id))], rest = Object.keys(SP).filter(id => !L.includes(id)), voor = GALM.vooraf(D.stijl), na = []; for (const id of ['bal0', K.bal[0], 'bal1']) for (const m of [.25, .66]) voor.push(() => tint(id, 0, P.diep, m));
+  for (const id of L) SP[id].forEach((b, i) => { const q = naam.some(l => l.id === id) ? voor : na; q.push(() => tint(id, i, '#fff4e0', .9)); if (naam.some(l => l.id === id && l.z < -.1)) q.push(() => tint(id, i, P.diep, .16)); if (i % 2 === 0) q.push(() => schim(b)); q.push(() => waas(b)); });
+  for (const id of rest) SP[id].forEach((b, i) => { if (b === LEEG) return; (i === SP[id].length >> 1 ? voor : na).push(() => waas(b), () => schim(b)); }); WARM = [...voor, ...na].reverse();
+}
 let vorige = 0;
-function lus(t) { requestAnimationFrame(lus); const dt = Math.min(.12, (t - vorige) / 1000); vorige = t; if (window.STIL || document.hidden) return; beeld(dt); FILM.meet && FILM.meet(dt); }
+// een scherm van 120 beelden per seconde krijgt er 60: gelijkmatig is mooier dan snel en haperend
+function lus(t) { requestAnimationFrame(lus); if (t - vorige < 10) return; const dt = Math.min(.12, (t - vorige) / 1000); vorige = t; if (window.STIL || document.hidden) return; beeld(dt); FILM.meet && FILM.meet(dt); }
 function beeld(dt) {
-  if (fase === 'laden' || !D) return; tijd += dt; if (M) M.plan(); const oud = tel; tel = M ? M.tel() : tijd * 1.6; for (let i = 0; i < plan.length; i++) if (plan[i].t <= tijd) { const p = plan.splice(i--, 1)[0]; p.f(); }
+  if (fase === 'laden' || !D) return; { const t = performance.now(); const n = !WARM.length ? 0 : fase === 'dicht' || fase === 'intro' ? 6 : tijd - laatst > .7 && !fx.length ? 2 : 0; for (let i = 0; i < n && WARM.length && performance.now() - t < 2.5; i++) WARM.pop()(); } tijd += dt; if (M) M.plan(); const oud = tel; tel = M ? M.tel() : tijd * 1.6; for (let i = 0; i < plan.length; i++) if (plan[i].t <= tijd) { const p = plan.splice(i--, 1)[0]; p.f(); }
   if (FIN.drop && !FIN.slot && M && M.fin === 3) { FIN.slot = 1; later(P.rustig ? 3 : 2.2, klaar); }
   schok *= Math.exp(-dt * 5); gloedflits *= Math.exp(-dt * 3.4); alarm = Math.max(0, alarm - dt); blik.k *= Math.exp(-dt * .5); storm *= Math.exp(-dt * .9);
   if (P.rustig) schok *= .5; { // de camera zweeft heel licht om de letters heen en leunt naar waar je tikt
