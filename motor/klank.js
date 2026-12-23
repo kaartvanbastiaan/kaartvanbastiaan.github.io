@@ -150,6 +150,6 @@ function Klank(ac, naam, stijl, keer = '') {
   M.start = () => { M.t0 = M.t = ac.currentTime + .08; M.stap = 0; M.loopt = 1; }; M.tel = () => M.loopt || M.fin === 3 ? (ac.currentTime - M.t0) * S.bpm / 60 : performance.now() / 1000 * 1.6;
   M.zakt = (sec, diep = .45) => { const t = ac.currentTime; muziek.gain.cancelScheduledValues(t); muziek.gain.setTargetAtTime(.8 * diep, t, .08); muziek.gain.setTargetAtTime(.8, t + sec, .3); };
   M.finale = na => { M.fin = 1; M.finN = 0; M.na = na; M.stap = Math.ceil(M.stap / 16) * 16; };
-  M.lang = 96; M.duur = () => M.lang * 60 / S.bpm / 4; M.rek = sec => { M.lang = Math.max(96, Math.ceil(sec * S.bpm * 4 / 60 / 32) * 32); };
+  M.lang = 96; M.duur = () => M.lang * 60 / S.bpm / 4; M.rond = sec => { if (M.fin === 2) M.lang = Math.max(M.stap + 8, Math.ceil((M.stap + sec * S.bpm * 4 / 60) / 8) * 8); }; M.rek = sec => { M.lang = Math.max(96, Math.ceil(sec * S.bpm * 4 / 60 / 32) * 32); };
   return M;
 }

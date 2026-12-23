@@ -2,7 +2,7 @@
 'use strict';
 const onthoud = (id, c) => { try { if (c) localStorage.setItem('kaart-' + id, c); return localStorage.getItem('kaart-' + id); } catch (e) { return null; } };
 async function openKaart(soort) {
-  const oud = $('cijfers'); if (oud) oud.remove(); const k = pakUit(location.hash); if (!k) return speel({ id: soort, soort, stijl: '', taps: 12, slot: false, naam: '', van: '', tekst: '' }); if (!k.dicht) return speel(k);
+  const oud = $('cijfers'); if (oud) oud.remove(); const k = pakUit(location.hash); if (!k) return speel({ id: soort, soort, stijl: '', taps: 6, slot: false, naam: '', van: '', tekst: '' }); if (!k.dicht) return speel(k);
   const weet = onthoud(k.id), klaar = weet && await ontsluit(k, weet); if (klaar) return speel(klaar);
   await speel({ ...k, slot: false }); vraagCijfers(k);
 }
