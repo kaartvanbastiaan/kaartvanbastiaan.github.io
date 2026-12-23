@@ -6,4 +6,6 @@ Persoonlijke kaarten om op te tikken. De naam, de wens en de afzender zitten all
 
 De wens wordt met licht geschreven en ebt daarna weg.
 
+[Naar de kaartenmaker](https://claude.ai/artifact/VDAHuYMKRESpqzgXVVM3jf) (privé, opent alleen voor de eigenaar)
+
 Lettertypen: Bricolage Grotesque en EMS Allure (beide SIL Open Font License 1.1).
