@@ -191,7 +191,7 @@ function beeld(dt) {
   if (glas) bolNa(glas); wensTeken(dt); if (FIN.drop) vonken(dt, zw); scherfTeken(dt, zw); teller(dt); for (const f of fx) f.G.glas && f.G.glas(f, dt);
   for (const r of ring) { r.t += dt; const k = r.t / .7; if (k < 1) { g.strokeStyle = `rgba(255,244,224,${.5 * (1 - k)})`; g.lineWidth = 7 * (1 - k) * r.k; g.stroke(kiezel(r.x, r.y, 20 + 150 * k * r.k, r.x, 1)); } } ring = ring.filter(r => r.t < .7);
   if (fase === 'dicht') wijs(W * .5, H * .6); if (fase === 'spel' && tijd - laatst > 3.2) wijs(); if (gloedflits > .01) { g.fillStyle = `rgba(255,250,230,${Math.min(.9, gloedflits)})`; g.fillRect(0, 0, W, H); }
-  if (!window.STIL && FILM.teken) FILM.teken(dt);
+  if (!window.STIL && FILM.teken) FILM.teken(dt); if (V0.kopie) V0.kopie(dt);
 }
 // tik-hint: kringen vanaf het cadeau, of tijdens het spel een letter die opspringt
 function wijs(x, y) { if ($('cijfers')) return; if (wijs.t > tijd - 1.5 && wijs.t <= tijd) return; wijs.t = tijd; if (x) { rimpel(x, y, 1.9); later(.22, () => fase === 'dicht' && rimpel(x, y, 1.3)); return; } const l = naam[Math.random() * naam.length | 0]; stoot(l, rnd(-60, 60), -190); rimpel(l.px, l.py, 1.2); if (TEL.k > .5) rimpel(TEL.x, TEL.y, .55); }
